@@ -55,7 +55,7 @@ El entorno fija Python 3.11 y las versiones que afectan a los resultados (por ej
 
 ## Datos
 
-Los datos **no** están en el repositorio y no deben subirse (el `.gitignore` los excluye).
+El conjunto de datos **no** está en el repositorio: no deben subirse archivos DICOM ni recortes extraídos (el `.gitignore` excluye las extensiones `.dcm`, `.npz`, `.npy` y `.h5`, y las carpetas `datos_*/` y `resultados/`). La única excepción son figuras ilustrativas incrustadas en la documentación y en las salidas de cuadernos, con la atribución de la sección [Atribución de los datos e imágenes](#atribución-de-los-datos-e-imágenes).
 
 - **M0 y M2** solo necesitan la base de anotaciones que trae pylidc.
 - **M1** necesita además el `metadata.csv` de la descarga de LIDC-IDRI (fabricante del equipo).
@@ -130,6 +130,19 @@ TFM del Máster de la Universidad Internacional de La Rioja (UNIR), realizado en
 
 **Pendiente de definir.** Hasta que se añada un archivo `LICENSE`, no se concede licencia de uso. LIDC-IDRI tiene sus propias condiciones de uso en TCIA, que hay que respetar.
 
-## Referencias de los datos
+## Atribución de los datos e imágenes
 
-Armato, S. G. et al. (2011). The Lung Image Database Consortium (LIDC) and Image Database Resource Initiative (IDRI): a completed reference database of lung nodules on CT scans. *Medical Physics*, 38(2), 915-931.
+Algunas figuras de este repositorio (por ejemplo, las del cuaderno [`notebooks/06_m3_cnn.ipynb`](notebooks/06_m3_cnn.ipynb)) muestran imágenes de TC derivadas de **LIDC-IDRI**, distribuido por The Cancer Imaging Archive (TCIA) con licencia [Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/).
+
+**Cambios sobre las imágenes originales:** recorte centrado en el nódulo, remuestreo, aplicación de una ventana de intensidad fija y normalización; en algunas figuras se superpone en rojo el contorno de consenso, calculado a partir de las anotaciones de los radiólogos, o se muestran transformaciones de aumento de datos. Los títulos (clase, tamaño, probabilidad o tipo de error) se han añadido en este trabajo.
+
+Cualquier licencia que se añada al código de este repositorio no sustituye la licencia de las imágenes y anotaciones de LIDC-IDRI. Esta atribución no implica que los autores del conjunto de datos, TCIA o las entidades financiadoras avalen este trabajo. Quien use los datos debe cumplir la [política de uso de TCIA](https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/), que incluye no intentar identificar a los participantes.
+
+> The authors acknowledge the National Cancer Institute and the Foundation for the National Institutes of Health and their critical role in the creation of the free publicly available LIDC/IDRI Database used in this study.
+
+### Referencias
+
+- **Datos:** Armato, S. G., III, McLennan, G., Bidaut, L., McNitt-Gray, M. F., Meyer, C. R., Reeves, A. P., Zhao, B., Aberle, D. R., Henschke, C. I., Hoffman, E. A., Kazerooni, E. A., MacMahon, H., Van Beek, E. J. R., Yankelevitz, D., Biancardi, A. M., Bland, P. H., Brown, M. S., Engelmann, R. M., Laderach, G. E., ... Clarke, L. P. (2015). *Data from LIDC-IDRI* (Versión 4) [Conjunto de datos]. The Cancer Imaging Archive. https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX
+- **Publicación del conjunto:** Armato, S. G., III, McLennan, G., Bidaut, L., McNitt-Gray, M. F., Meyer, C. R., Reeves, A. P., Zhao, B., Aberle, D. R., Henschke, C. I., Hoffman, E. A., Kazerooni, E. A., MacMahon, H., Van Beek, E. J. R., Yankelevitz, D., Biancardi, A. M., Bland, P. H., Brown, M. S., Engelmann, R. M., Laderach, G. E., ... Croft, B. Y. (2011). The Lung Image Database Consortium (LIDC) and Image Database Resource Initiative (IDRI): A completed reference database of lung nodules on CT scans. *Medical Physics, 38*(2), 915–931. https://doi.org/10.1118/1.3528204
+- **TCIA:** Clark, K., Vendt, B., Smith, K., Freymann, J., Kirby, J., Koppel, P., Moore, S., Phillips, S., Maffitt, D., Pringle, M., Tarbox, L., & Prior, F. (2013). The Cancer Imaging Archive (TCIA): Maintaining and operating a public information repository. *Journal of Digital Imaging, 26*(6), 1045–1057. https://doi.org/10.1007/s10278-013-9622-7
+- **pylidc:** Hancock, M. C., & Magnan, J. F. (2016). Lung nodule malignancy classification using only radiologist-quantified image features as inputs to statistical learning algorithms: Probing the Lung Image Database Consortium dataset with two statistical learning methods. *Journal of Medical Imaging, 3*(4), Artículo 044504. https://doi.org/10.1117/1.JMI.3.4.044504
