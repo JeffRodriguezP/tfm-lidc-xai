@@ -1,0 +1,11 @@
+{
+ "archivo": "particion_R3a_s42_k5.csv",
+ "huella": "cafea50b587db9ed",
+ "regla": "R3a",
+ "semilla": 42,
+ "n_pliegues": 5,
+ "nodulos": 1378,
+ "pacientes": 690,
+ "sklearn": "1.7.2",
+ "generada": "2026-12-01 12:46"
+}

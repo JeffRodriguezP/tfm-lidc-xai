@@ -1,0 +1,7 @@
+# Ablación de M2 (3.3.7.3, conjunto de atributos): sin sutileza. Todo lo demás se hereda de m2_logistica.yaml.
+hereda: m2_logistica.yaml
+
+modelo:
+  nombre: m2_logistica_sin_sutileza
+  variables:
+    numericas: [sphericity_mediana, margin_mediana, lobulation_mediana, spiculation_mediana, texture_mediana]

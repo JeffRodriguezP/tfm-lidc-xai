@@ -25,7 +25,8 @@ from . import config
 from .data import nodulos as dn
 from .data import particion as dp
 from .evaluation import controles, metricas
-from sklearn.metrics import roc_auc_score
+from .evaluation.importancia import por_permutacion
+from sklearn.metrics import brier_score_loss, roc_auc_score
 from .models import tabular
 
 
@@ -56,6 +57,7 @@ def predecir_fuera_de_pliegue(d: pd.DataFrame, cfg_modelo: dict, semilla: int, n
     (control negativo de la Tabla 19); las de prueba no se tocan."""
     X, y = d[tabular.columnas(cfg_modelo)], d.etiqueta.values
     p, pred, umbrales, coefs = np.full(len(d), np.nan), np.full(len(d), -1), [], []
+    p_cal, temps, modelos, roles = np.full(len(d), np.nan), [], [], []
     for k in range(n_pliegues):
         rol = d[f"rol_{k}"].values
         te = rol == "prueba"
@@ -65,19 +67,29 @@ def predecir_fuera_de_pliegue(d: pd.DataFrame, cfg_modelo: dict, semilla: int, n
         modelo, u, p_te = ajustar_pliegue(cfg_modelo, semilla, X, y_aj, rol)
         p[te], pred[te] = p_te, (p_te >= u).astype(int)
         umbrales.append(round(float(u), 4))
+        # Reescalado por temperatura: T se ajusta con la validación del pliegue y se aplica a su prueba
+        va = rol == "validacion"
+        t = metricas.temperatura(y_aj[va], modelo.predict_proba(X[va])[:, 1])
+        p_cal[te] = metricas.aplicar_temperatura(p_te, t)
+        temps.append(round(t, 4))
+        modelos.append(modelo)
+        roles.append(rol)
         clf = modelo.named_steps["clf"]
         if hasattr(clf, "coef_"):
             nombres = modelo[:-1].get_feature_names_out()          # incluye las categorías codificadas
             coefs.append(dict(zip(nombres, np.round(clf.coef_[0], 4).tolist()),
                               intercepto=round(float(clf.intercept_[0]), 4)))
     assert not np.isnan(p).any(), "Hay nódulos sin predicción fuera de muestra"
-    return dict(probabilidad=p, prediccion=pred, umbrales=umbrales, coeficientes=coefs)
+    return dict(probabilidad=p, prediccion=pred, umbrales=umbrales, coeficientes=coefs,
+                probabilidad_calibrada=p_cal, temperaturas=temps, modelos=modelos, roles=roles)
 
 
-def ejecutar(ruta_cfg: str, n_control: int = 0) -> dict:
+def ejecutar(ruta_cfg: str, n_control: int = 0, cambios_datos: dict | None = None, sufijo: str = "",
+             rep_importancia: int = 0) -> dict:
     """`ruta_cfg` es configs/modelos/<modelo>.yaml; la raíz del repositorio está dos niveles por encima."""
     t0 = time.time()
     cfg = config.cargar(ruta_cfg)
+    cfg["datos"].update(cambios_datos or {})           # sensibilidades (regla, lanzamiento inicial); quedan en el registro
     m, cp, regla = cfg["modelo"], cfg["particion"], cfg["datos"]["regla"]
     raiz = Path(ruta_cfg).resolve().parents[2]          # raíz del repositorio
     res_dir = Path(cfg["salidas"]["dir_resultados"])
@@ -106,12 +118,22 @@ def ejecutar(ruta_cfg: str, n_control: int = 0) -> dict:
                            "permutadas oscila entre valores altos y bajos y la prueba es poco informativa.") if len(cols) == 1 else ""
 
     met = metricas.con_intervalos(y, p_oof, pred_oof, d.patient_id.values, cfg["evaluacion"]["n_bootstrap"], cp["semilla"])
+    importancia = (por_permutacion(d[cols], y, oof["roles"], oof["modelos"], rep_importancia, cp["semilla"])
+                   if rep_importancia else None)
+    p_cal = oof["probabilidad_calibrada"]
+    calibracion = dict(
+        intervalos=metricas.N_INTERVALOS_ECE,
+        sin_reescalar=dict(ece=round(metricas.ece(y, p_oof), 4), brier=round(float(brier_score_loss(y, p_oof)), 4),
+                           tabla=metricas.tabla_calibracion(y, p_oof)),
+        con_temperatura=dict(ece=round(metricas.ece(y, p_cal), 4), brier=round(float(brier_score_loss(y, p_cal)), 4),
+                             temperaturas_por_pliegue=oof["temperaturas"], tabla=metricas.tabla_calibracion(y, p_cal)))
     commit = _commit()
-    exp_id = f"{m['nombre']}__{regla}__s{cp['semilla']}__{commit}"
+    exp_id = f"{m['nombre']}{sufijo}__{regla}__s{cp['semilla']}__{commit}"
     out = res_dir / exp_id
     out.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(dict(nodule_id=d.nodule_id, patient_id=d.patient_id, pliegue=d.pliegue, etiqueta=y,
-                      probabilidad=p_oof.round(6), prediccion=pred_oof)).to_csv(out / "predicciones_oof.csv", index=False)
+                      probabilidad=p_oof.round(6), prediccion=pred_oof,
+                      probabilidad_calibrada=p_cal.round(6))).to_csv(out / "predicciones_oof.csv", index=False)
     registro = dict(
         experimento=exp_id, modelo=m["id"], commit=commit, fecha=time.strftime("%Y-%m-%d %H:%M:%S"),
         configuracion=cfg, huella_configuracion=config.huella(cfg),
@@ -119,7 +141,8 @@ def ejecutar(ruta_cfg: str, n_control: int = 0) -> dict:
                    alta_sospecha=int(y.sum()), huella_particion=dp.huella(part),
                    sin_publicacion_inicial=bool(cfg["datos"].get("excluir_publicacion_inicial", False))),
         umbrales_por_pliegue=umbrales, coeficientes_por_pliegue=coefs, auc_prueba_por_pliegue=auc_por_pliegue,
-        metricas=met, control_negativo=control,
+        metricas=met, matriz_confusion=metricas.matriz_confusion(y, pred_oof), calibracion=calibracion,
+        importancia_permutacion=importancia, control_negativo=control,
         entorno=dict(python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__,
                      sklearn=sklearn.__version__, maquina=platform.platform()),
         carpeta_resultados=str(out), duracion_s=round(time.time() - t0, 1))
@@ -132,8 +155,9 @@ def main() -> None:
     ap.add_argument("--config", required=True)
     ap.add_argument("--control-negativo", type=int, default=0, metavar="N",
                     help="repite el entrenamiento N veces con etiquetas permutadas (el AUC debe rondar 0,5)")
+    ap.add_argument("--importancia", type=int, default=0, metavar="N", help="importancia por permutación con N repeticiones")
     a = ap.parse_args()
-    r = ejecutar(a.config, a.control_negativo)
+    r = ejecutar(a.config, a.control_negativo, rep_importancia=a.importancia)
     print(f"\n{r['modelo']} · {r['datos']['regla']} · {r['datos']['nodulos']} nódulos de {r['datos']['pacientes']} pacientes")
     for k, v in r["metricas"].items():
         print(f"  {k:<14} {v['valor']:.3f}  IC95 [{v['ic95'][0]:.3f}, {v['ic95'][1]:.3f}]")

@@ -4,7 +4,8 @@ Unidad de análisis: el nódulo (agrupación de las lecturas de los radiólogos 
 Etiquetas:
   R1 · ≥ min_lectores lecturas; mediana de malignidad < 3 → 0, > 3 → 1, = 3 → excluido.
   R2 · ≥ min_lectores lecturas; media < 3 → 0, > 3 → 1, = 3 → excluido.
-  R3 · cualquier número de lecturas; media ≤ 3 → 0, > 3 → 1.
+  R3 · cualquier número de lecturas; media ≤ 3 → 0, > 3 → 1. Es la regla R3b de la memoria (Tabla 17).
+  R3a · ≥ min_lectores lecturas; media ≤ 3 → 0, > 3 → 1 (frente a R2 solo cambia el destino de la media igual a 3).
 Un nódulo no puede tener más de 4 lecturas (hay 4 lectores): un clúster con más indica un fallo de agrupación
 (varias lesiones fusionadas). Esos clústeres se marcan en `cluster_anomalo` y, por defecto, quedan sin etiqueta
 en R1, R2 y R3 (Tabla 16, paso 3; RF-D02). `datos.excluir_clusteres_mas_de_4: false` los conserva (análisis de sensibilidad).
@@ -116,7 +117,7 @@ def metadatos_exploraciones(metadata_csv: str = "", dicom_root: str = "") -> pd.
 
 def tabla_nodulos(lecturas: pd.DataFrame, asignacion: pd.DataFrame, agregacion_diametro: str = "mediana",
                   min_lectores: int = 3, excluir_clusteres_mas_de_4: bool = True) -> pd.DataFrame:
-    """Agrega las lecturas por nódulo y calcula las etiquetas R1, R2 y R3.
+    """Agrega las lecturas por nódulo y calcula las etiquetas R1, R2, R3 (= R3b) y R3a.
 
     Con `excluir_clusteres_mas_de_4` los clústeres de más de 4 lecturas (fallo de agrupación) se marcan en
     `cluster_anomalo` y no reciben etiqueta, por lo que quedan fuera de la partición y de los modelos.
@@ -137,9 +138,10 @@ def tabla_nodulos(lecturas: pd.DataFrame, asignacion: pd.DataFrame, agregacion_d
     nod["etiqueta_r1"] = np.where(al & (nod.malignidad_mediana < 3), 0.0, np.where(al & (nod.malignidad_mediana > 3), 1.0, np.nan))
     nod["etiqueta_r2"] = np.where(al & (nod.malignidad_media < 3), 0.0, np.where(al & (nod.malignidad_media > 3), 1.0, np.nan))
     nod["etiqueta_r3"] = (nod.malignidad_media > 3).astype(float)
+    nod["etiqueta_r3a"] = np.where(al, nod["etiqueta_r3"], np.nan)
     nod["cluster_anomalo"] = nod.n_lectores > MAX_LECTORES
     if excluir_clusteres_mas_de_4:
-        nod.loc[nod.cluster_anomalo, ["etiqueta_r1", "etiqueta_r2", "etiqueta_r3"]] = np.nan
+        nod.loc[nod.cluster_anomalo, ["etiqueta_r1", "etiqueta_r2", "etiqueta_r3", "etiqueta_r3a"]] = np.nan
     return nod
 
 

@@ -1,0 +1,7 @@
+# Ablación de M2 (3.3.7.3, conjunto de atributos): sin espiculación ni lobulación. Todo lo demás se hereda de m2_bosque.yaml.
+hereda: m2_bosque.yaml
+
+modelo:
+  nombre: m2_bosque_sin_espic_lobul
+  variables:
+    numericas: [subtlety_mediana, sphericity_mediana, margin_mediana, texture_mediana]

@@ -1,0 +1,15 @@
+# M1b · Confusión (Tabla 21): metadatos de adquisición MÁS diámetro, bosque aleatorio (mismos hiperparámetros que M2).
+# Se compara con M0 (solo diámetro): si añadir la adquisición mejora al tamaño, la adquisición aporta señal asociada a la etiqueta.
+hereda: ../base.yaml
+
+modelo:
+  id: M1b
+  nombre: m1b_bosque
+  familia: tabular
+  variables:
+    numericas: [grosor_mm, px_mm, espaciado_z_mm, contraste, diametro_mm]
+    categoricas: [fabricante]
+  estimador: bosque
+  parametros:
+    n_estimators: 500
+    min_samples_leaf: 2
