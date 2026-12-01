@@ -55,7 +55,7 @@ El entorno fija Python 3.11 y las versiones que afectan a los resultados (por ej
 
 ## Datos
 
-El conjunto de datos **no** está en el repositorio: no deben subirse archivos DICOM ni recortes extraídos (el `.gitignore` excluye las extensiones `.dcm`, `.npz`, `.npy` y `.h5`, y las carpetas `datos_*/` y `resultados/`). La única excepción son figuras ilustrativas incrustadas en la documentación y en las salidas de cuadernos, con la atribución de la sección [Atribución de los datos e imágenes](#atribución-de-los-datos-e-imágenes).
+El conjunto de datos **no** está en el repositorio: no deben subirse archivos DICOM ni recortes extraídos (el `.gitignore` excluye las extensiones `.dcm`, `.npz`, `.npy` y `.h5`, y las carpetas `datos_*/` y `resultados/`). La única excepción son figuras ilustrativas para la difusión académica (memoria, sustentación, pósteres y artículos) y para la documentación y las salidas de cuadernos de este repositorio, con la atribución de la sección [Atribución de los datos e imágenes](#atribución-de-los-datos-e-imágenes).
 
 - **M0 y M2** solo necesitan la base de anotaciones que trae pylidc.
 - **M1** necesita además el `metadata.csv` de la descarga de LIDC-IDRI (fabricante del equipo).
@@ -133,6 +133,8 @@ TFM del Máster de la Universidad Internacional de La Rioja (UNIR), realizado en
 ## Atribución de los datos e imágenes
 
 Algunas figuras de este repositorio (por ejemplo, las del cuaderno [`notebooks/06_m3_cnn.ipynb`](notebooks/06_m3_cnn.ipynb)) muestran imágenes de TC derivadas de **LIDC-IDRI**, distribuido por The Cancer Imaging Archive (TCIA) con licencia [Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/).
+
+Al reutilizar una figura en la difusión académica, debe ir acompañada de la atribución, el enlace a la licencia y la indicación de los cambios aplicados.
 
 **Cambios sobre las imágenes originales:** recorte centrado en el nódulo, remuestreo, aplicación de una ventana de intensidad fija y normalización; en algunas figuras se superpone en rojo el contorno de consenso, calculado a partir de las anotaciones de los radiólogos, o se muestran transformaciones de aumento de datos. Los títulos (clase, tamaño, probabilidad o tipo de error) se han añadido en este trabajo.
 
